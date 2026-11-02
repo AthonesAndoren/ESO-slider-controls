@@ -1,0 +1,8 @@
+{
+  "name": "athones-body-menu",
+  "version-string": "0.1.0",
+  "dependencies": [
+    "commonlibsse-ng-flatrim",
+    { "name": "imgui", "features": ["dx11-binding"] }
+  ]
+}
