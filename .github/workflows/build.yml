@@ -18,6 +18,31 @@ jobs:
           git clone --depth 1 https://github.com/microsoft/vcpkg C:\vcpkg-athones
           C:\vcpkg-athones\bootstrap-vcpkg.bat -disableMetrics
 
+      - name: Set vcpkg baseline
+        shell: pwsh
+        run: |
+          $sha = (git -C C:\vcpkg-athones rev-parse HEAD).Trim()
+          @"
+          {
+            "default-registry": { "kind": "builtin", "baseline": "$sha" },
+            "registries": [
+              {
+                "kind": "git",
+                "repository": "https://gitlab.com/colorglass/vcpkg-colorglass",
+                "baseline": "9eae9f03f03e0ca96fce5031f44f4e64cd6debdc",
+                "packages": [
+                  "commonlibsse-ng",
+                  "commonlibsse-ng-ae",
+                  "commonlibsse-ng-se",
+                  "commonlibsse-ng-vr",
+                  "commonlibsse-ng-flatrim"
+                ]
+              }
+            ]
+          }
+          "@ | Set-Content -Path vcpkg-configuration.json
+          Get-Content vcpkg-configuration.json
+
       - name: Configure
         shell: pwsh
         run: >
@@ -49,6 +74,6 @@ jobs:
         with:
           name: build-logs
           path: |
-            build/CMakeFiles/CMakeConfigureLog.yaml
             build/vcpkg-manifest-install.log
+            build/CMakeFiles/CMakeConfigureLog.yaml
           if-no-files-found: ignore
