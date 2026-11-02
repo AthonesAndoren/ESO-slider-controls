@@ -1,0 +1,54 @@
+name: Build mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install vcpkg
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/microsoft/vcpkg C:\vcpkg-athones
+          C:\vcpkg-athones\bootstrap-vcpkg.bat -disableMetrics
+
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -B build -S . -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg-athones/scripts/buildsystems/vcpkg.cmake
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          -DVCPKG_HOST_TRIPLET=x64-windows-static-md
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Package for Mod Organizer 2
+        shell: pwsh
+        run: |
+          $dll = Get-ChildItem build -Recurse -Filter AthonesBodyMenu.dll | Select-Object -First 1
+          if (-not $dll) { throw "AthonesBodyMenu.dll not found" }
+          New-Item -ItemType Directory -Force "pkg/SKSE/Plugins" | Out-Null
+          Copy-Item $dll.FullName "pkg/SKSE/Plugins/"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AthonesBodyMenu-MO2
+          path: pkg
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build/CMakeFiles/CMakeConfigureLog.yaml
+            build/vcpkg-manifest-install.log
+          if-no-files-found: ignore
